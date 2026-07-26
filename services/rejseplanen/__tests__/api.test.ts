@@ -1,7 +1,41 @@
-import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  setSystemTime,
+  spyOn,
+} from 'bun:test';
 
-import { extractStops, nearbyStops, normaliseDeparture, parseDateTime, searchStops } from '../api';
-import type { Departure, StopLocation } from '../types';
+import {
+  FROZEN_NOW,
+  defaultDepartureBoard,
+  emptyDepartureBoard,
+  flatLocationResponse,
+  locationResponse,
+  makeDeparture,
+  makeStop,
+  nearbyResponse,
+  searchResponse,
+} from '../__fixtures__';
+import {
+  departureBoardNormalised,
+  extractStops,
+  nearbyStops,
+  normaliseDeparture,
+  parseDateTime,
+  searchStops,
+} from '../api';
+import type { StopLocation } from '../types';
+
+/**
+ * Mock data comes from `../__fixtures__` — shared with the E2E suite so both
+ * hold the same belief about what the API returns. Network access is blocked by
+ * `test/setup.ts`, so anything hitting `fetch` must stub it explicitly.
+ */
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -10,15 +44,14 @@ function jsonResponse(body: unknown): Response {
   });
 }
 
-function makeDeparture(overrides: Partial<Departure> = {}): Departure {
-  return {
-    name: 'Re 2210',
-    direction: 'København H',
-    date: '2026-07-22',
-    time: '14:05:00',
-    ...overrides,
-  };
+function stubFetch(body: unknown) {
+  return spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(body));
 }
+
+// Departure fixtures are relative to FROZEN_NOW; pin the clock so the
+// assertions below mean the same thing on every run and every machine.
+beforeAll(() => setSystemTime(FROZEN_NOW));
+afterAll(() => setSystemTime());
 
 describe('parseDateTime', () => {
   it('parses a HAFAS local date + time into a local Date', () => {
@@ -48,43 +81,33 @@ describe('normaliseDeparture', () => {
   });
 
   it('computes a positive delay from rtDate/rtTime', () => {
-    const n = normaliseDeparture(makeDeparture({ rtDate: '2026-07-22', rtTime: '14:10:00' }), 0);
+    const n = normaliseDeparture(makeDeparture({ inMinutes: 0, delayMinutes: 5 }), 0);
     expect(n.delayMinutes).toBe(5);
     expect(n.when.getHours()).toBe(14);
-    expect(n.when.getMinutes()).toBe(10);
+    expect(n.when.getMinutes()).toBe(35);
   });
 
   it('computes a negative delay for an early departure', () => {
-    const n = normaliseDeparture(makeDeparture({ rtDate: '2026-07-22', rtTime: '14:02:00' }), 0);
-    expect(n.delayMinutes).toBe(-3);
+    expect(normaliseDeparture(makeDeparture({ delayMinutes: -3 }), 0).delayMinutes).toBe(-3);
   });
 
   it('computes the delay across midnight using the realtime date', () => {
-    const n = normaliseDeparture(
-      makeDeparture({
-        date: '2026-07-22',
-        time: '23:55:00',
-        rtDate: '2026-07-23',
-        rtTime: '00:10:00',
-      }),
-      0,
-    );
+    // Scheduled 23:55 today, running 15 min late into tomorrow.
+    const n = normaliseDeparture(makeDeparture({ inMinutes: 9 * 60 + 25, delayMinutes: 15 }), 0);
+    expect(n.scheduled.getHours()).toBe(23);
+    expect(n.scheduled.getMinutes()).toBe(55);
+    expect(n.when.getDate()).toBe(27);
     expect(n.delayMinutes).toBe(15);
   });
 
   it('falls back to zero delay when the date is malformed', () => {
-    const n = normaliseDeparture(
-      makeDeparture({ date: 'garbage', rtDate: '2026-07-22', rtTime: '14:10:00' }),
-      0,
-    );
+    const n = normaliseDeparture(makeDeparture({ delayMinutes: 5, date: 'garbage' }), 0);
     expect(n.delayMinutes).toBe(0);
   });
 
   it('prefers the realtime track over the scheduled one', () => {
-    const n = normaliseDeparture(makeDeparture({ track: '3', rtTrack: '5' }), 0);
-    expect(n.track).toBe('5');
-    const m = normaliseDeparture(makeDeparture({ track: '3' }), 0);
-    expect(m.track).toBe('3');
+    expect(normaliseDeparture(makeDeparture({ track: '3', rtTrack: '5' }), 0).track).toBe('5');
+    expect(normaliseDeparture(makeDeparture({ track: '3' }), 0).track).toBe('3');
   });
 
   it('coerces cancelled to a boolean and defaults direction to an empty string', () => {
@@ -100,17 +123,22 @@ describe('normaliseDeparture', () => {
 });
 
 describe('extractStops', () => {
-  const stop = (id: string): StopLocation => ({ id, extId: `ext-${id}`, name: `Stop ${id}` });
-
   it('reads a flat StopLocation array', () => {
-    expect(extractStops({ StopLocation: [stop('1'), stop('2')] })).toHaveLength(2);
+    const stops = extractStops(
+      flatLocationResponse([makeStop({ extId: '1' }), makeStop({ extId: '2' })]),
+    );
+    expect(stops).toHaveLength(2);
   });
 
   it('unwraps stopLocationOrCoordLocation entries and drops non-stop entries', () => {
     const stops = extractStops({
-      stopLocationOrCoordLocation: [{ StopLocation: stop('1') }, {}, { StopLocation: stop('2') }],
+      stopLocationOrCoordLocation: [
+        { StopLocation: makeStop({ extId: '1' }) },
+        {}, // a CoordLocation entry, which we ignore
+        { StopLocation: makeStop({ extId: '2' }) },
+      ],
     });
-    expect(stops.map((s) => s.id)).toEqual(['1', '2']);
+    expect(stops.map((s) => s.extId)).toEqual(['1', '2']);
   });
 
   it('returns an empty array when neither shape is present', () => {
@@ -128,6 +156,21 @@ describe('searchStops', () => {
     expect(await searchStops('   ')).toEqual([]);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
+
+  it('returns the stops from a location.name response', async () => {
+    stubFetch(searchResponse);
+    const stops = await searchStops('sorgenfri');
+    expect(stops.map((s) => s.name)).toEqual(['Sorgenfri St.', 'Sorgenfri St. (Bus)']);
+  });
+
+  it('trims the query before sending it', async () => {
+    const fetchSpy = stubFetch(searchResponse);
+    await searchStops('  sorgenfri  ');
+
+    const url = String(fetchSpy.mock.calls[0][0]);
+    expect(url).toContain('input=sorgenfri');
+    expect(url).not.toContain('%20'); // no encoded surrounding whitespace
+  });
 });
 
 describe('nearbyStops', () => {
@@ -136,13 +179,68 @@ describe('nearbyStops', () => {
   });
 
   it('sorts stops by distance ascending', async () => {
-    const stops: StopLocation[] = [
-      { id: '1', extId: 'e1', name: 'Far', dist: 900 },
-      { id: '2', extId: 'e2', name: 'Near', dist: 50 },
-      { id: '3', extId: 'e3', name: 'Mid', dist: 400 },
-    ];
-    spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ StopLocation: stops }));
+    stubFetch(nearbyResponse);
     const result = await nearbyStops(55.67, 12.56);
-    expect(result.map((s) => s.name)).toEqual(['Near', 'Mid', 'Far']);
+    expect(result.map((s) => s.name)).toEqual(['Nørreport St.', 'Kongens Nytorv (Metro)']);
+  });
+
+  it('treats a missing distance as zero rather than dropping the stop', async () => {
+    stubFetch(
+      locationResponse([
+        makeStop({ extId: 'far', name: 'Far', dist: 900 }),
+        makeStop({ extId: 'unknown', name: 'Unknown' }),
+      ]),
+    );
+    const result = await nearbyStops(55.67, 12.56);
+    expect(result.map((s) => s.name)).toEqual(['Unknown', 'Far']);
+  });
+});
+
+describe('departureBoardNormalised', () => {
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it('sorts by effective departure time, not scheduled time', async () => {
+    // Scheduled 10 min out but 8 min late, vs scheduled 12 min out and on time:
+    // effective order is the *second* one first.
+    stubFetch({
+      Departure: [
+        makeDeparture({ name: 'Late train', inMinutes: 10, delayMinutes: 8 }),
+        makeDeparture({ name: 'Punctual bus', inMinutes: 12 }),
+      ],
+    });
+
+    const board = await departureBoardNormalised('8600858');
+    expect(board.map((d) => d.name)).toEqual(['Punctual bus', 'Late train']);
+  });
+
+  it('normalises the default fixture board', async () => {
+    stubFetch(defaultDepartureBoard());
+    const board = await departureBoardNormalised('8600858');
+
+    expect(board.map((d) => d.name)).toEqual(['Re 4250', 'Bus 190']);
+    expect(board[0].delayMinutes).toBe(0);
+    expect(board[1].delayMinutes).toBe(2);
+  });
+
+  it('returns [] for a board with no departures', async () => {
+    stubFetch(emptyDepartureBoard);
+    expect(await departureBoardNormalised('8600858')).toEqual([]);
+  });
+
+  it('returns [] when the Departure key is absent entirely', async () => {
+    // HAFAS omits empty collections rather than sending [].
+    stubFetch({});
+    expect(await departureBoardNormalised('8600858')).toEqual([]);
+  });
+});
+
+describe('fixture typing', () => {
+  it('keeps StopLocation fixtures assignable to the model', () => {
+    // A compile-time assertion as much as a runtime one: if types.ts and the
+    // fixtures diverge, `bun run typecheck` fails before this ever runs.
+    const stop: StopLocation = makeStop();
+    expect(stop.extId).toBeTruthy();
   });
 });

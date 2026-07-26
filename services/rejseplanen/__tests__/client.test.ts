@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
 
+import { authError, paramError, quotaError } from '../__fixtures__';
 import { RejseplanenError, request } from '../client';
 
 // The access ID / base URL come from the expo-constants mock in test/setup.ts
 // (client.ts snapshots them at import time).
 const BASE_URL = 'https://api.test.local/api';
+
+type Body = { ok?: boolean; errorCode?: string; errorText?: string };
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -28,10 +31,7 @@ describe('request', () => {
 
   it('calls the endpoint with accessId, format=json and the given params', async () => {
     const fetchSpy = mockFetch(jsonResponse({ ok: true }));
-    const body = await request<{ ok?: boolean; errorCode?: string; errorText?: string }>(
-      'departureBoard',
-      { id: '8600626', duration: 120 },
-    );
+    const body = await request<Body>('departureBoard', { id: '8600626', duration: 120 });
     expect(body.ok).toBe(true);
 
     const url = requestedUrl(fetchSpy);
@@ -66,12 +66,28 @@ describe('request', () => {
     expect((err as RejseplanenError).message).toBe('HTTP 500 calling departureBoard');
   });
 
-  it('turns a HAFAS errorCode on HTTP 200 into a RejseplanenError with the code', async () => {
-    mockFetch(jsonResponse({ errorCode: 'API_AUTH', errorText: 'access denied' }));
+  it('surfaces a rate-limit response as an error rather than empty data', async () => {
+    // Exactly the failure this mocking setup exists to avoid in the first place.
+    mockFetch(jsonResponse({}, 429));
     const err = await request('departureBoard', {}).catch((e) => e);
     expect(err).toBeInstanceOf(RejseplanenError);
-    expect((err as RejseplanenError).code).toBe('API_AUTH');
-    expect((err as RejseplanenError).message).toBe('access denied');
+    expect((err as RejseplanenError).message).toBe('HTTP 429 calling departureBoard');
+  });
+
+  describe('HAFAS errors arriving with HTTP 200', () => {
+    // HAFAS reports functional failures in the body, not the status line — a
+    // client that only checks res.ok silently treats these as valid data.
+    it.each([
+      ['auth', authError],
+      ['quota', quotaError],
+      ['param', paramError],
+    ])('turns a %s error into a RejseplanenError carrying the code', async (_label, fixture) => {
+      mockFetch(jsonResponse(fixture));
+      const err = await request('departureBoard', {}).catch((e) => e);
+      expect(err).toBeInstanceOf(RejseplanenError);
+      expect((err as RejseplanenError).code).toBe(fixture.errorCode);
+      expect((err as RejseplanenError).message).toBe(fixture.errorText);
+    });
   });
 
   it('falls back to a generic message when errorText is missing', async () => {
@@ -82,4 +98,14 @@ describe('request', () => {
 
   // The empty-ACCESS_ID throw path is not testable here: the key is snapshotted
   // at module load from the test/setup.ts mock, which always provides one.
+});
+
+describe('network guard', () => {
+  // The quota protection itself. If this ever stops throwing, a forgotten stub
+  // becomes a real API request instead of a failing test.
+  it('refuses an unstubbed fetch instead of reaching the network', async () => {
+    const err = await request('departureBoard', { id: '8600858' }).catch((e: Error) => e);
+    expect(err).not.toBeInstanceOf(RejseplanenError);
+    expect((err as Error).message).toContain('Unmocked fetch in a unit test');
+  });
 });
