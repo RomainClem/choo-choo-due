@@ -1,0 +1,25 @@
+# Copy to local.properties and fill in. This file is git-ignored because it
+# holds your Rejseplanen key.
+
+# Android SDK location. Android Studio writes this for you.
+sdk.dir=/home/you/Android/Sdk
+
+# Your key from https://labs.rejseplanen.dk
+rejseplanen.accessId=
+
+# Optional. When set, DEBUG builds talk to the local Bun mock server instead of
+# the live API, and the access id above is ignored in favour of a dummy — so a
+# debug build cannot spend quota. Start the server with:
+#   cd ../mobile && bun run mock:server
+#
+# Use adb reverse so no IP is baked into the build:
+#   adb reverse tcp:8100 tcp:8100
+# rejseplanen.debugBaseUrl=http://localhost:8100/api
+#
+# Or point straight at the machine on the LAN:
+# rejseplanen.debugBaseUrl=http://192.168.0.98:8100/api
+
+# Optional. Seeds the favourite stop on first launch so you skip the picker.
+# 8600858 is Sorgenfri St., the stop the mobile fixtures use.
+# rejseplanen.defaultStopExtId=8600858
+# rejseplanen.defaultStopName=Sorgenfri St.

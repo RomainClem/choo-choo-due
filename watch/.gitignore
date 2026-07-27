@@ -1,0 +1,19 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local machine config and secrets — sdk.dir plus the Rejseplanen key.
+# See local.properties.example.
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# Build outputs
+*.apk
+*.aab
+*.keystore
