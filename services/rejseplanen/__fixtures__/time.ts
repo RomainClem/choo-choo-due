@@ -14,8 +14,6 @@
  * `expo-constants`) would blow up. Type-only imports are erased, so they're fine.
  */
 
-import type { Departure } from '../types';
-
 /**
  * The instant all fixtures and tests treat as "now".
  * Constructed from local components, so it is TZ-agnostic by itself; combined
@@ -40,55 +38,4 @@ export function hafasTime(d: Date): string {
 /** A new Date `minutes` after `base` (accepts negatives). */
 export function plusMinutes(base: Date, minutes: number): Date {
   return new Date(base.getTime() + minutes * 60_000);
-}
-
-/**
- * Parse a HAFAS date + time pair into a local Date.
- *
- * Mirrors `parseDateTime` in `../api.ts`. It is duplicated rather than imported
- * to keep this module dependency-free (see the file header); a test in
- * `__tests__/fixtures.test.ts` asserts the two stay in agreement.
- */
-export function parseHafas(date: string, time: string): Date {
-  const [y, m, d] = date.split('-').map(Number);
-  const [hh, mm, ss] = time.split(':').map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, hh ?? 0, mm ?? 0, ss ?? 0);
-}
-
-/**
- * Re-base a recorded departure board so its first departure lands on `now`,
- * preserving the spacing between departures and every realtime delay.
- *
- * This is what makes a cassette recorded weeks ago still exercise "the next
- * train is in 2 minutes" logic. Returns a new object; the input is untouched.
- * Boards with no parseable departure are returned unchanged.
- */
-export function shiftDeparturesToNow<T extends { Departure?: Departure[] }>(
-  board: T,
-  now: Date = FROZEN_NOW,
-): T {
-  const departures = board.Departure ?? [];
-
-  const scheduled = departures
-    .map((d) => parseHafas(d.date, d.time).getTime())
-    .filter((t) => Number.isFinite(t));
-  if (scheduled.length === 0) return board;
-
-  const deltaMs = now.getTime() - Math.min(...scheduled);
-
-  return {
-    ...board,
-    Departure: departures.map((dep) => {
-      const shifted: Departure = { ...dep };
-      const at = new Date(parseHafas(dep.date, dep.time).getTime() + deltaMs);
-      shifted.date = hafasDate(at);
-      shifted.time = hafasTime(at);
-      if (dep.rtDate && dep.rtTime) {
-        const rtAt = new Date(parseHafas(dep.rtDate, dep.rtTime).getTime() + deltaMs);
-        shifted.rtDate = hafasDate(rtAt);
-        shifted.rtTime = hafasTime(rtAt);
-      }
-      return shifted;
-    }),
-  };
 }

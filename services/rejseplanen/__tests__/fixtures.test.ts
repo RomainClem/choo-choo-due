@@ -8,9 +8,7 @@ import {
   makeDeparture,
   messyDepartureBoard,
   nearbyResponse,
-  parseHafas,
   searchResponse,
-  shiftDeparturesToNow,
 } from '../__fixtures__';
 import { extractStops, normaliseDeparture, parseDateTime } from '../api';
 
@@ -20,28 +18,11 @@ import { extractStops, normaliseDeparture, parseDateTime } from '../api';
  * suite green about behaviour that doesn't exist.
  */
 
-describe('parseHafas', () => {
-  // __fixtures__/time.ts duplicates parseDateTime to stay dependency-free.
-  // This is the guard against the two drifting apart.
-  it('agrees with the production parseDateTime', () => {
-    const samples: [string, string][] = [
-      ['2026-07-26', '14:30:00'],
-      ['2026-01-01', '00:00:00'],
-      ['2026-12-31', '23:59:59'],
-      ['2026-03-29', '02:30:00'], // CET→CEST transition
-      ['2026-10-25', '02:30:00'], // CEST→CET transition
-    ];
-    for (const [date, time] of samples) {
-      expect(parseHafas(date, time).getTime(), `${date} ${time}`).toBe(
-        parseDateTime(date, time).getTime(),
-      );
-    }
-  });
-
-  it('round-trips through the HAFAS formatters', () => {
+describe('HAFAS formatters', () => {
+  it('round-trip through the production parseDateTime', () => {
     expect(hafasDate(FROZEN_NOW)).toBe('2026-07-26');
     expect(hafasTime(FROZEN_NOW)).toBe('14:30:00');
-    expect(parseHafas(hafasDate(FROZEN_NOW), hafasTime(FROZEN_NOW)).getTime()).toBe(
+    expect(parseDateTime(hafasDate(FROZEN_NOW), hafasTime(FROZEN_NOW)).getTime()).toBe(
       FROZEN_NOW.getTime(),
     );
   });
@@ -128,49 +109,5 @@ describe('stop fixtures', () => {
   it('returns nearby stops unsorted so sorting can actually be tested', () => {
     const dists = extractStops(nearbyResponse).map((s) => s.dist);
     expect(dists).toEqual([640, 120]);
-  });
-});
-
-describe('shiftDeparturesToNow', () => {
-  const stale = {
-    Departure: [
-      makeDeparture({ now: new Date(2020, 0, 1, 8, 0, 0), inMinutes: 0, name: 'First' }),
-      makeDeparture({ now: new Date(2020, 0, 1, 8, 0, 0), inMinutes: 12, name: 'Second' }),
-      makeDeparture({
-        now: new Date(2020, 0, 1, 8, 0, 0),
-        inMinutes: 30,
-        delayMinutes: 6,
-        name: 'Third',
-      }),
-    ],
-  };
-
-  it('re-bases the earliest departure onto the target clock', () => {
-    const shifted = shiftDeparturesToNow(stale, FROZEN_NOW);
-    const first = normaliseDeparture(shifted.Departure[0], 0);
-    expect(first.scheduled.getTime()).toBe(FROZEN_NOW.getTime());
-  });
-
-  it('preserves the spacing between departures', () => {
-    const shifted = shiftDeparturesToNow(stale, FROZEN_NOW);
-    const times = shifted.Departure.map((d, i) => normaliseDeparture(d, i).scheduled.getTime());
-    expect(times[1] - times[0]).toBe(12 * 60_000);
-    expect(times[2] - times[0]).toBe(30 * 60_000);
-  });
-
-  it('preserves realtime delays', () => {
-    const shifted = shiftDeparturesToNow(stale, FROZEN_NOW);
-    expect(normaliseDeparture(shifted.Departure[2], 2).delayMinutes).toBe(6);
-  });
-
-  it('does not mutate the input', () => {
-    const before = JSON.stringify(stale);
-    shiftDeparturesToNow(stale, FROZEN_NOW);
-    expect(JSON.stringify(stale)).toBe(before);
-  });
-
-  it('passes through a board with nothing to shift', () => {
-    expect(shiftDeparturesToNow({ Departure: [] }, FROZEN_NOW).Departure).toEqual([]);
-    expect(shiftDeparturesToNow({}, FROZEN_NOW)).toEqual({});
   });
 });

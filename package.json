@@ -23,8 +23,7 @@
     "test:e2e": "TZ=Europe/Copenhagen playwright test",
     "test:e2e:ui": "TZ=Europe/Copenhagen playwright test --ui",
     "test:e2e:report": "playwright show-report",
-    "test:contract": "RUN_CONTRACT=1 TZ=Europe/Copenhagen bun test services/rejseplanen/__tests__/contract.test.ts",
-    "record:fixtures": "bun run scripts/record-fixtures.ts"
+    "test:contract": "RUN_CONTRACT=1 TZ=Europe/Copenhagen bun test services/rejseplanen/__tests__/contract.test.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",

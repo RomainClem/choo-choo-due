@@ -154,20 +154,6 @@ that's more forgiving than the real API hides bugs. `messyDepartureBoard()` cove
 what's impractical to provoke live: cancellations, early running, realtime platform
 changes, midnight crossings, multi-`Product` journeys.
 
-### Recorded cassettes
-
-Hand-written fixtures encode what we _believe_ the API returns. To capture what it
-_does_, record once and replay forever:
-
-```bash
-bun run record:fixtures -- --yes   # spends one request per cassette (4 today)
-```
-
-Cassettes land in `__fixtures__/recorded/` with `accessId` stripped.
-`__tests__/replay.test.ts` picks them up automatically and asserts our parsers
-survive real payloads; it skips when the directory is empty, so a fresh clone is
-never red. See [the cassette README](services/rejseplanen/__fixtures__/recorded/README.md).
-
 ### Contract test
 
 Mocks can't notice the API changing underneath them. `__tests__/contract.test.ts`
@@ -178,8 +164,8 @@ bun run test:contract   # needs REJSEPLANEN_ACCESS_ID
 ```
 
 Skipped by default and deliberately **not** part of CI; `.github/workflows/contract.yml`
-runs it monthly and on demand. When it fails, re-record the cassettes and update
-`types.ts` and the fixtures to match.
+runs it monthly and on demand. When it fails, curl the flagged endpoint (see the
+sanity-check section below) and update `types.ts` and the fixtures to match.
 
 ## Notes
 

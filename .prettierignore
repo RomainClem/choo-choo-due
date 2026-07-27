@@ -1,6 +1,3 @@
 bun.lock
 rejseplanens-api.xml
 .vscode/
-
-# Verbatim API recordings — keep them byte-identical to what the API sent.
-services/rejseplanen/__fixtures__/recorded/*.json

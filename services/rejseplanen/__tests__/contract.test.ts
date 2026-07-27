@@ -19,8 +19,9 @@ import { departureBoard, nearbyStops, searchStops } from '../api';
  * it must fail when the contract breaks and never because Copenhagen's timetable
  * changed.
  *
- * When it fails: re-run `bun run record:fixtures -- --yes`, diff the cassettes,
- * and update `types.ts` plus the curated fixtures to match.
+ * When it fails: curl the endpoint it flagged (see the README's sanity-check
+ * section), then update `types.ts` and the fixtures to match what the API now
+ * returns.
  */
 
 // Sorgenfri St. — small, stable, always has departures during service hours.
@@ -75,7 +76,7 @@ describe.skipIf(!isContractRun)('live API contract', () => {
     }
 
     // Schema-required attributes we model but don't consume — if these vanish,
-    // the cassettes and fixtures are lying about the payload shape.
+    // the fixtures are lying about the payload shape.
     const first = departures[0];
     expect(first.type).toBeDefined();
     expect(first.stop).toBeDefined();
