@@ -8,7 +8,7 @@ Two independent clients live in this repo:
 | Directory | What it is                                                                   | Docs                                 |
 | --------- | ---------------------------------------------------------------------------- | ------------------------------------ |
 | `mobile/` | React Native app (Expo, Bun). Search by name or GPS, favourites, live board. | [mobile/README.md](mobile/README.md) |
-| `watch/`  | Native Wear OS app (Kotlin + Compose) for a Pixel Watch 3. _Not built yet._  | —                                    |
+| `watch/`  | Native Wear OS app (Kotlin + Compose) for a Pixel Watch 3.                   | [watch/README.md](watch/README.md)   |
 
 They share no code. The watch app is **standalone**: it calls Rejseplanen directly rather than
 syncing through the phone over the Wearable Data Layer, so it works with the phone off or out of
@@ -47,6 +47,10 @@ bun run format:check
 
 Everything else runs inside its own project — `cd mobile` or `cd watch`. There is no workspace
 linking the two; the root package deliberately holds nothing but the shared tooling.
+
+Note that the watch app **cannot be built on an ARM machine** — Google ships no `linux/aarch64`
+`aapt2` — so its APK comes out of CI. `watch/README.md` explains what does still run locally and
+how to get the build onto the watch.
 
 ## Licence
 

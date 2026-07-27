@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Next Train</string>
+
+    <string name="loading">Loading…</string>
+    <string name="retry">Retry</string>
+    <string name="refresh">Refresh</string>
+    <string name="change_station">Change station</string>
+    <string name="no_departures">No departures</string>
+    <string name="search_station">Search station</string>
+    <string name="search_hint">Station</string>
+    <string name="no_stops_found">No stops found</string>
+    <string name="quota_exceeded">API quota exhausted</string>
+    <string name="no_connection">No connection</string>
+    <string name="now">now</string>
+    <string name="cancelled">Cancelled</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug-only overlay. Cleartext HTTP is blocked by default at targetSdk >= 28,
+  including to localhost, so talking to the Bun mock server needs an explicit
+  opt-in. Keeping it in the debug source set means release builds keep the
+  platform default (cleartext denied) and stay HTTPS-only.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:networkSecurityConfig="@xml/network_security_config"
+        tools:replace="android:networkSecurityConfig" />
+</manifest>

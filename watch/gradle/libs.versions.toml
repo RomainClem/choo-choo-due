@@ -11,7 +11,11 @@ coroutines = "1.10.2"
 wearCompose = "1.6.2"
 composeBom = "2026.06.01"
 activityCompose = "1.12.0"
-lifecycle = "2.11.0"
+# Held at 2.10.0 deliberately: 2.11.0 requires compileSdk 37, and API 37 ships
+# as minor-versioned platforms (android-37.0 / 37.1) that would need pinning
+# here and in CI — for a watch that runs API 36. Nothing this app uses from
+# lifecycle (collectAsStateWithLifecycle, viewModel()) changed in 2.11.
+lifecycle = "2.10.0"
 datastore = "1.2.1"
 wearInput = "1.2.0"
 wearToolingPreview = "1.0.0"

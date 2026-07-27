@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Debug builds only — see ../../AndroidManifest.xml.
+
+  Permissive rather than a domain list on purpose: the mock server is reached
+  either through `adb reverse tcp:8100 tcp:8100` (so, localhost) or straight at
+  the dev machine's DHCP LAN address, which changes. Network security config
+  matches literal hosts, not CIDR ranges, so an allow-list would need editing
+  every time the laptop got a new lease.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
