@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { SAVED_SORGENFRI } from './fixtures';
 import { gotoApp, mockApi, openTab, seedStore } from './helpers';
 
 /**
@@ -7,11 +8,7 @@ import { gotoApp, mockApi, openTab, seedStore } from './helpers';
  * tapping through to a stop's departures.
  */
 
-const SORGENFRI = {
-  id: 'A=1@O=Sorgenfri St.@L=8600858@',
-  extId: '8600858',
-  name: 'Sorgenfri St.',
-};
+const SORGENFRI = SAVED_SORGENFRI;
 
 test('shows an empty state with no favourites', async ({ page }) => {
   await mockApi(page);

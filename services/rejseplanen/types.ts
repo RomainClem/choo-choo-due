@@ -33,10 +33,19 @@ export interface Product {
   displayNumber?: string;
 }
 
+/** Reference used to fetch the full journey via the `journeyDetail` service. */
+export interface JourneyDetailRef {
+  ref: string;
+}
+
 /** A single departure from a stop's departure board. */
 export interface Departure {
   /** Display name of the service, e.g. "Re 2210" or "Bus 5C". */
   name: string;
+  /**
+   * Location type of the departure point: ST | ADR | POI | CRD | MCP | HL.
+   * Schema-required; optional here because the app doesn't branch on it.
+   */
   type?: string;
   /** Head sign / final destination text. */
   direction?: string;
@@ -56,7 +65,14 @@ export interface Departure {
   partCancelled?: boolean;
   reachable?: boolean;
   stop?: string;
+  /**
+   * Internal stop ID. Schema-required (`stopid`), unused by the app — modelled
+   * so fixtures can be as complete as a real payload.
+   */
+  stopid?: string;
   stopExtId?: string;
+  /** Schema-required child element; unused by the app. */
+  JourneyDetailRef?: JourneyDetailRef;
   Product?: Product[];
 }
 

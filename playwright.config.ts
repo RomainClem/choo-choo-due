@@ -13,6 +13,11 @@ import { defineConfig, devices } from '@playwright/test';
  * `e2e/helpers.ts`), so the tests are deterministic and need no live key — we
  * still inject a dummy `REJSEPLANEN_ACCESS_ID` because the client throws before
  * fetching when the key is empty (it's baked into the export).
+ *
+ * Timezone is pinned so HAFAS's timezone-less local times, the frozen fixture
+ * clock and the browser all agree regardless of where the suite runs. The
+ * `test:e2e` script sets the same `TZ` for this Node process; `timezoneId`
+ * below covers the browser.
  */
 
 const PORT = Number(process.env.E2E_PORT ?? 8099);
@@ -32,6 +37,8 @@ export default defineConfig({
     baseURL: HOST,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    timezoneId: 'Europe/Copenhagen',
+    locale: 'da-DK',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
