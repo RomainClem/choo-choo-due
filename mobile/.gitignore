@@ -1,0 +1,31 @@
+# Paths here are relative to mobile/, so they can't leak into watch/.
+# Repo-wide entries (node_modules, .env, secrets) live in ../.gitignore.
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# generated native folders — `expo prebuild` output, not the Wear OS app
+/ios
+/android
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# typescript
+*.tsbuildinfo
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+app-example

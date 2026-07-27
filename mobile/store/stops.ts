@@ -6,8 +6,9 @@ import type { StopLocation } from '@/services/rejseplanen/types';
 
 /**
  * Persisted app state: favorite stops and the currently selected stop.
- * Kept minimal and framework-agnostic so a future Wear OS bridge can read
- * "the selected stop / favorites" without pulling in UI code.
+ *
+ * Phone-only. The Wear OS app is standalone — it keeps its own single favourite
+ * in DataStore and never reads this, so there is nothing to keep in sync.
  */
 
 /** Only the stop fields we need to persist and re-query. */

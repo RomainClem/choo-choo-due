@@ -3,5 +3,13 @@
     "source.fixAll": "explicit",
     "source.organizeImports": "explicit",
     "source.sortMembers": "explicit"
+  },
+  // ESLint's flat config and node_modules live in mobile/, not at the repo root.
+  "eslint.workingDirectories": [{ "directory": "mobile", "changeProcessCWD": true }],
+  "search.exclude": {
+    "mobile/dist": true,
+    "watch/build": true,
+    "watch/app/build": true,
+    "watch/.gradle": true
   }
 }

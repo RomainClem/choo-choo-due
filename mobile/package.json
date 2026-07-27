@@ -4,7 +4,6 @@
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
-    "prepare": "lefthook install",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -16,8 +15,6 @@
     "mock:server": "bun run scripts/mock-api-server.ts",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
     "test": "TZ=Europe/Copenhagen bun test services",
     "build:web": "expo export -p web --output-dir dist",
     "test:e2e": "TZ=Europe/Copenhagen playwright test",
@@ -63,8 +60,6 @@
     "eslint": "^9.39.5",
     "eslint-config-expo": "~10.0.0",
     "eslint-config-prettier": "^10.1.8",
-    "lefthook": "^2.1.10",
-    "prettier": "^3.9.6",
     "typescript": "~5.9.3"
   },
   "private": true

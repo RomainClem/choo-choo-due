@@ -10,3 +10,14 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Android/Kotlin conventions — 2 spaces would fight every Kotlin formatter and
+# the Android Studio defaults.
+[*.{kt,kts}]
+indent_size = 4
+
+[*.{gradle,pro}]
+indent_size = 4
+
+[*.xml]
+indent_size = 4

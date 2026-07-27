@@ -6,15 +6,19 @@ on:
   pull_request:
     branches: [main]
 
+# No `paths:` filters. If `checks`/`e2e` are ever required status checks, a
+# watch-only PR would wait forever on jobs that never ran. CI minutes are
+# cheaper than that failure mode.
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Lint / typecheck / unit tests
+  format:
+    name: Format check (whole repo)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -22,11 +26,35 @@ jobs:
         with:
           bun-version: '1.3.8' # match local; bump deliberately
 
+      # Prettier and lefthook live at the root so formatting covers README.md
+      # and these workflow files, not just mobile/.
+      - name: Install root dev dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format check
+        run: bun run format:check
+
+  checks:
+    name: Lint / typecheck / unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.8' # match local; bump deliberately
+
+      # `hashFiles` globs are repo-root-relative and ignore `working-directory`.
+      # Get this path wrong and the cache silently never hits.
       - name: Cache bun install cache
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-${{ runner.os }}-${{ hashFiles('mobile/bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
       - name: Install dependencies
@@ -38,9 +66,6 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Format check
-        run: bun run format:check
-
       - name: Unit tests
         run: bun run test
 
@@ -48,6 +73,9 @@ jobs:
     name: Playwright E2E (web export)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
     steps:
       - uses: actions/checkout@v4
 
@@ -59,7 +87,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.bun/install/cache
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: bun-${{ runner.os }}-${{ hashFiles('mobile/bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
 
       - name: Install dependencies
@@ -92,10 +120,11 @@ jobs:
         env:
           EXPO_NO_TELEMETRY: '1'
 
+      # upload-artifact paths are repo-root-relative, not working-directory-relative.
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: mobile/playwright-report/
           retention-days: 7

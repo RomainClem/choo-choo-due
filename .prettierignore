@@ -1,3 +1,10 @@
 bun.lock
 rejseplanens-api.xml
 .vscode/
+
+# Generated. Also covered by mobile/.gitignore, which Prettier honours by
+# default, but listed here so `prettier --check .` is explicit about it.
+mobile/dist/
+
+# No Kotlin/Gradle support — the watch project is formatted by its own toolchain.
+watch/

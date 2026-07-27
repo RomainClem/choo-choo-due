@@ -1,5 +1,11 @@
-# Git hooks — installed automatically by the `prepare` script on `bun install`.
+# Git hooks — installed automatically by the root `prepare` script on `bun install`.
 # https://lefthook.dev/configuration/
+#
+# The config must live at the repo root (that's where .git/hooks is), but the JS
+# toolchain lives in mobile/. `root:` changes into that directory and rewrites
+# {staged_files} to be relative to it, so eslint/prettier resolve their configs
+# and node_modules normally. Files outside mobile/ are simply not matched — add a
+# `root: 'watch/'` command here if the Kotlin side ever wants ktfmt.
 
 pre-commit:
   # Sequential on purpose: eslint --fix and prettier both rewrite the same
@@ -7,10 +13,12 @@ pre-commit:
   piped: true
   commands:
     1_eslint:
+      root: 'mobile/'
       glob: '*.{js,jsx,ts,tsx,mjs,cjs}'
       run: bunx eslint --fix --no-warn-ignored {staged_files}
       stage_fixed: true
     2_prettier:
+      root: 'mobile/'
       glob: '*.{js,jsx,ts,tsx,mjs,cjs,json,md,yml,yaml}'
       run: bunx prettier --write --ignore-unknown {staged_files}
       stage_fixed: true
@@ -19,6 +27,8 @@ pre-push:
   parallel: true
   commands:
     typecheck:
+      root: 'mobile/'
       run: bun run typecheck
     unit-tests:
+      root: 'mobile/'
       run: bun run test

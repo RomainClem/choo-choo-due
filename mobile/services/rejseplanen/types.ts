@@ -6,7 +6,10 @@
  * strings: date = "YYYY-MM-DD", time = "HH:MM:SS". Realtime values live in the
  * `rt*` fields and should be preferred when present.
  *
- * Kept framework-agnostic (plain types) so the future Wear OS bridge can reuse them.
+ * Kept framework-agnostic (plain types). The Wear OS app is standalone and calls the
+ * API itself, so it does not import these — it mirrors them in Kotlin. Treat this file
+ * as the reference: `watch/app/src/main/java/dk/nexttrain/watch/data/Dto.kt` is a port,
+ * and the two must be changed together.
  */
 
 /** A stop/station or address returned by location.* services. */

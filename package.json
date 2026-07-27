@@ -1,0 +1,17 @@
+{
+  "name": "next-train",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "prepare": "lefthook install",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "mobile": "bun run --cwd mobile",
+    "watch:build": "cd watch && ./gradlew :app:assembleDebug",
+    "watch:install": "cd watch && ./gradlew :app:installDebug"
+  },
+  "devDependencies": {
+    "lefthook": "^2.1.10",
+    "prettier": "^3.9.6"
+  }
+}
