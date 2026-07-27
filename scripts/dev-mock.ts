@@ -12,6 +12,13 @@
 
 import { SCENARIOS, startMockServer, type Scenario } from './mock-api-server';
 
+/**
+ * Duplicated from `services/rejseplanen/client.ts` on purpose: importing that
+ * module here would drag `expo-constants` into a plain Bun process, where it
+ * cannot load. `client.test.ts` pins the two literals together.
+ */
+const DEV_HOST_TOKEN = '__DEV_HOST__';
+
 const EXPO_BIN = './node_modules/.bin/expo';
 
 const requested = process.env.MOCK_SCENARIO ?? 'default';
@@ -35,7 +42,12 @@ const child = Bun.spawn([EXPO_BIN, 'start', ...process.argv.slice(2)], {
     // pointing at the live API with the real key still baked in. EXPO_PUBLIC_*
     // is inlined at transform time and busts the cache. See the comment in
     // services/rejseplanen/client.ts.
-    EXPO_PUBLIC_REJSEPLANEN_BASE_URL: mock.lanUrl,
+    //
+    // The host is a token, not an address: no single hostname chosen here is
+    // reachable from every client (browser on this machine, phone, emulator —
+    // and under WSL2 the LAN IP fails from the host's own browser). client.ts
+    // swaps it at runtime for the host the bundle was actually loaded from.
+    EXPO_PUBLIC_REJSEPLANEN_BASE_URL: `http://${DEV_HOST_TOKEN}:${mock.port}/api`,
     // Keeps the real key out of a mock-mode bundle entirely.
     EXPO_PUBLIC_REJSEPLANEN_ACCESS_ID: 'mock-access-id',
   },

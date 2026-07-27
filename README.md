@@ -76,11 +76,17 @@ inlined at transform time, so changing one invalidates the cache.
 
 If you ever suspect a stale bundle, `bun run start -- --clear`.
 
-### Physical devices
+### How each client finds the mock server
 
-Mock mode advertises your machine's LAN address (not `localhost`), so phones,
-emulators and simulators reach it without extra configuration. Both machine and
-device must be on the same network.
+Mock mode doesn't bake a hostname into the bundle — no single choice works for
+every client (`localhost` fails from a phone; the LAN IP fails from the dev
+machine's own browser under WSL2, which can't hairpin into a Linux-bound port
+through its own LAN address). Instead the URL carries a `__DEV_HOST__` token
+that `client.ts` resolves at runtime to the host the bundle itself was loaded
+from — `window.location.hostname` on web, Expo's `hostUri` on devices. If that
+host delivered the bundle, it reaches the mock server too.
+
+For phones and emulators, machine and device must be on the same network.
 
 ### On web builds and the API key
 

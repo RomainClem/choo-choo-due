@@ -1,5 +1,3 @@
-import { networkInterfaces } from 'node:os';
-
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -23,26 +21,20 @@ const LIVE_BASE_URL = 'https://www.rejseplanen.dk/api';
 const MOCK_PORT = process.env.MOCK_API_PORT ?? '8100';
 
 /**
- * First non-internal IPv4 address. Devices and emulators can't reach the dev
- * machine's `localhost`, so mock mode advertises the LAN address instead —
- * which browsers on the same machine can reach too, making one value work
- * everywhere. Duplicated from `scripts/mock-api-server.ts` on purpose: the Expo
- * config is loaded by Node and shouldn't import a Bun script.
+ * Hostname placeholder in the mock base URL, resolved at runtime by
+ * `services/rejseplanen/client.ts` to the host the bundle was loaded from —
+ * `localhost` for a browser on this machine, the LAN IP for a phone. No host
+ * chosen here works for both (under WSL2 the LAN IP is unreachable even from
+ * the dev machine's own browser). Duplicated from `client.ts` on purpose: the
+ * Expo config is loaded by Node and must not import `expo-constants`;
+ * `client.test.ts` pins the two literals together.
  */
-function lanAddress(): string | undefined {
-  for (const addresses of Object.values(networkInterfaces())) {
-    for (const addr of addresses ?? []) {
-      if (addr.family === 'IPv4' && !addr.internal) return addr.address;
-    }
-  }
-  return undefined;
-}
+const DEV_HOST_TOKEN = '__DEV_HOST__';
 
 function resolveApi(): { accessId: string; baseUrl: string } {
   // An explicit REJSEPLANEN_BASE_URL always wins — e.g. pointing at a proxy.
   if (process.env.MOCK_API === '1' && !process.env.REJSEPLANEN_BASE_URL) {
-    const host = lanAddress() ?? 'localhost';
-    const baseUrl = `http://${host}:${MOCK_PORT}/api`;
+    const baseUrl = `http://${DEV_HOST_TOKEN}:${MOCK_PORT}/api`;
     console.log(`\x1b[33m[app.config] MOCK_API=1 → ${baseUrl} (no live requests)\x1b[0m`);
     return { accessId: 'mock-access-id', baseUrl };
   }

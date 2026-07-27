@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, mock, spyOn } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { authError, paramError, quotaError } from '../__fixtures__';
-import { RejseplanenError, request } from '../client';
+import { DEV_HOST_TOKEN, RejseplanenError, request, substituteDevHost } from '../client';
 
 // The access ID / base URL come from the expo-constants mock in test/setup.ts
 // (client.ts snapshots them at import time).
@@ -98,6 +100,37 @@ describe('request', () => {
 
   // The empty-ACCESS_ID throw path is not testable here: the key is snapshotted
   // at module load from the test/setup.ts mock, which always provides one.
+});
+
+describe('substituteDevHost', () => {
+  const MOCK_URL = `http://${DEV_HOST_TOKEN}:8100/api`;
+
+  it('swaps the token for the host the bundle was loaded from', () => {
+    expect(substituteDevHost(MOCK_URL, 'localhost')).toBe('http://localhost:8100/api');
+    expect(substituteDevHost(MOCK_URL, '192.168.0.98')).toBe('http://192.168.0.98:8100/api');
+  });
+
+  it('falls back to localhost when no host could be detected', () => {
+    expect(substituteDevHost(MOCK_URL, undefined)).toBe('http://localhost:8100/api');
+    expect(substituteDevHost(MOCK_URL, '')).toBe('http://localhost:8100/api');
+  });
+
+  it('leaves token-free URLs untouched, so live mode never rewrites anything', () => {
+    expect(substituteDevHost('https://www.rejseplanen.dk/api', 'evil-host')).toBe(
+      'https://www.rejseplanen.dk/api',
+    );
+  });
+
+  // dev-mock.ts and app.config.ts cannot import client.ts (it drags in
+  // expo-constants, which only loads under Metro), so each duplicates the
+  // token literal. This is the guard against the copies drifting.
+  it.each(['scripts/dev-mock.ts', 'app.config.ts'])(
+    'agrees with the token duplicated in %s',
+    (file) => {
+      const source = readFileSync(join(import.meta.dir, '..', '..', '..', file), 'utf8');
+      expect(source).toContain(`const DEV_HOST_TOKEN = '${DEV_HOST_TOKEN}'`);
+    },
+  );
 });
 
 describe('network guard', () => {

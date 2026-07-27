@@ -275,10 +275,11 @@ export interface MockServer {
   /** `http://localhost:<port>/api` — for tools on this machine. */
   url: string;
   /**
-   * `http://<lan-ip>:<port>/api`, falling back to localhost. This is what the
-   * app should use: devices, emulators and simulators can't reach the dev
-   * machine's localhost, and a browser on this machine can reach the LAN address
-   * fine — so one value works for every platform.
+   * `http://<lan-ip>:<port>/api`, falling back to localhost — the address
+   * phones and emulators on the same network use. Informational only: the app
+   * itself resolves the host at runtime (see `DEV_HOST_TOKEN` in
+   * `services/rejseplanen/client.ts`), because no single host is reachable
+   * from every client.
    */
   lanUrl: string;
   stop: () => void;

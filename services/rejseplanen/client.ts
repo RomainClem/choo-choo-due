@@ -22,10 +22,45 @@ const extra = Constants.expoConfig?.extra ?? {};
  */
 const ACCESS_ID: string =
   process.env.EXPO_PUBLIC_REJSEPLANEN_ACCESS_ID ?? extra.rejseplanenAccessId ?? '';
-const BASE_URL: string =
+
+/**
+ * Placeholder the mock-mode base URL uses instead of a concrete hostname.
+ *
+ * No host chosen at bundle time is right for every client: `localhost` is
+ * unreachable from phones and emulators, and the machine's LAN IP is
+ * unreachable from a browser on the dev machine itself under WSL2, where
+ * Windows cannot hairpin back into a Linux-bound port through its own LAN
+ * address — only the `localhost` forwarding works. So mock mode bakes this
+ * token and the host is resolved per client at runtime instead.
+ */
+export const DEV_HOST_TOKEN = '__DEV_HOST__';
+
+/** Replace `DEV_HOST_TOKEN` with `host`; URLs without the token pass through. */
+export function substituteDevHost(url: string, host: string | undefined): string {
+  if (!url.includes(DEV_HOST_TOKEN)) return url;
+  return url.replaceAll(DEV_HOST_TOKEN, host || 'localhost');
+}
+
+/**
+ * The host that provably reaches this machine's dev servers: whatever host the
+ * bundle itself was loaded from. On web that's `window.location` (the page
+ * arrived over it); on native it's Expo's `hostUri` (Expo Go fetched the bundle
+ * over it). The mock server listens on all interfaces of the same machine as
+ * Metro, so any host that serves one port serves the other.
+ */
+function detectDevHost(): string | undefined {
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return window.location.hostname;
+  }
+  return Constants.expoConfig?.hostUri?.split(':')[0];
+}
+
+const BASE_URL: string = substituteDevHost(
   process.env.EXPO_PUBLIC_REJSEPLANEN_BASE_URL ??
-  extra.rejseplanenBaseUrl ??
-  'https://www.rejseplanen.dk/api';
+    extra.rejseplanenBaseUrl ??
+    'https://www.rejseplanen.dk/api',
+  detectDevHost(),
+);
 
 export class RejseplanenError extends Error {
   constructor(
